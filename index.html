@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#040812" />
+    <meta name="description" content="2026 全球大事件多视图交互档案：数字地球、时光星环、光年博物馆、关联星座与杂志长卷五套模板，支持 4 套地球主题切换。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23081224' stroke='%2338d6f5' stroke-width='2'/%3E%3Cellipse cx='16' cy='16' rx='6' ry='13' fill='none' stroke='%2338d6f5' stroke-width='1.2' opacity='.7'/%3E%3Cline x1='3' y1='16' x2='29' y2='16' stroke='%2338d6f5' stroke-width='1.2' opacity='.7'/%3E%3Ccircle cx='21' cy='11' r='2.5' fill='%23ffc458'/%3E%3C/svg%3E" />
+    <title>2026 全球大事件 · 多模板交互档案</title>
+  </head>
+  <body>
+    <main id="app">
+      <!-- Dedicated View Surfaces (inactive ones hidden & paused to save GPU) -->
+      <canvas id="globe-canvas" class="view-surface" aria-label="2026 数字地球"></canvas>
+      <canvas id="ring-canvas" class="view-surface" hidden aria-label="2026 时光星环"></canvas>
+      <canvas id="museum-canvas" class="view-surface" hidden aria-label="2026 光年博物馆"></canvas>
+      <canvas id="constellation-canvas" class="view-surface" hidden aria-label="2026 关联星座图"></canvas>
+      <section id="magazine-view" class="magazine-surface" hidden aria-label="2026 杂志长卷"></section>
+
+      <!-- Top Header -->
+      <header class="top-bar">
+        <div class="brand-block">
+          <div class="brand-eyebrow">
+            <span class="live-dot"></span>
+            <span id="brand-count-badge">2026 年度档案 · 66 件核查事件</span>
+          </div>
+          <h1>2026 全球大事件</h1>
+        </div>
+
+        <!-- 5-Template Switcher (center) -->
+        <nav id="template-bar" class="template-bar" aria-label="视图模板切换">
+          <button type="button" class="tpl-btn is-active" data-tpl="globe">数字地球</button>
+          <button type="button" class="tpl-btn" data-tpl="ring">时光星环</button>
+          <button type="button" class="tpl-btn" data-tpl="museum">光年博物馆</button>
+          <button type="button" class="tpl-btn" data-tpl="constellation">关联星座</button>
+          <button type="button" class="tpl-btn" data-tpl="magazine">杂志长卷</button>
+        </nav>
+
+        <div class="top-actions">
+          <div class="theme-wrap">
+            <button id="btn-theme-toggle" type="button" class="pill-btn" title="切换地球与界面主题" aria-haspopup="menu" aria-expanded="false">
+              <span id="theme-swatch-dot" class="theme-dot"></span>
+              <span>主题</span>
+            </button>
+            <div id="theme-menu" class="theme-menu" hidden role="menu" aria-label="选择主题皮肤"></div>
+          </div>
+          <button id="btn-list-toggle" type="button" class="pill-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="4" cy="6" r="1" fill="currentColor" />
+              <circle cx="4" cy="12" r="1" fill="currentColor" />
+              <circle cx="4" cy="18" r="1" fill="currentColor" />
+            </svg>
+            <span>目录</span>
+          </button>
+          <button id="btn-reset-view" type="button" class="pill-btn icon-only" title="回到全景" aria-label="回到全景">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Category Filter Strip (clean floating bar below top header — zero overlap at any width!) -->
+      <nav id="category-bar" class="category-bar" aria-label="事件分类筛选"></nav>
+
+      <!-- Hover Tooltip -->
+      <div id="hover-tooltip" class="hover-tooltip" hidden>
+        <span id="tt-cat" class="tt-cat"></span>
+        <strong id="tt-title"></strong>
+        <span id="tt-meta" class="tt-meta"></span>
+      </div>
+
+      <!-- Expanded Event Showcase Modal (works across all 5 templates!) -->
+      <div id="event-backdrop" class="event-backdrop" hidden></div>
+      <aside id="event-card" class="event-card" hidden role="dialog" aria-modal="true" aria-label="事件详情">
+        <div class="ev-stage">
+          <div id="ev-media-wrap" class="ev-media-wrap" hidden>
+            <div id="ev-media-blur" class="ev-media-blur" aria-hidden="true"></div>
+            <img id="ev-media-img" hidden alt="事件官方图片" />
+            <video id="ev-media-video" hidden autoplay loop muted playsinline controls></video>
+            <span id="ev-media-credit" class="ev-media-tag"></span>
+            <a id="ev-media-full" class="ev-media-full" href="#" target="_blank" rel="noopener noreferrer" title="新标签查看原图/原页">查看原图 ↗</a>
+          </div>
+          <div id="ev-stage-empty" class="ev-stage-empty" hidden>
+            <span id="ev-off-type" class="ev-off-type">官方图片建议</span>
+            <span id="ev-off-license" class="ev-off-lic lic-press">官方新闻室</span>
+            <p id="ev-off-shot" class="ev-off-shot"></p>
+            <span id="ev-off-credit" class="ev-off-credit"></span>
+            <div class="ev-stage-actions">
+              <a id="ev-off-link-stage" class="stage-btn primary" href="#" target="_blank" rel="noopener noreferrer">打开官方 / 媒体原页 ↗</a>
+              <a id="ev-video-btn-stage" class="stage-btn video" href="#" target="_blank" rel="noopener noreferrer" hidden>▶ 观看官方视频 ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="ev-card-content">
+          <div class="card-head">
+            <div class="card-badges">
+              <span id="ev-cat-badge" class="cat-badge">AI 与科技</span>
+              <span id="ev-date" class="ev-date tabular">2026-04-01</span>
+            </div>
+            <button id="btn-card-close" type="button" class="close-btn" aria-label="关闭详情">✕</button>
+          </div>
+          <h2 id="ev-title">事件标题</h2>
+          <div id="ev-location" class="ev-location">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M10 2a6 6 0 0 0-6 6c0 4.4 6 10 6 10s6-5.6 6-10a6 6 0 0 0-6-6zm0 8.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" />
+            </svg>
+            <span id="ev-location-text">地点</span>
+          </div>
+          <div id="ev-highlight" class="ev-highlight">关键数据</div>
+          <p id="ev-summary" class="ev-summary">摘要</p>
+          <div class="ev-tags" id="ev-tags"></div>
+          <div class="ev-links-panel">
+            <div class="ev-link-row">
+              <span class="source-label">新闻原文：</span>
+              <a id="ev-source-link" href="#" target="_blank" rel="noopener noreferrer">来源 ↗</a>
+            </div>
+            <div class="ev-link-row">
+              <span class="source-label">官方/图源：</span>
+              <a id="ev-off-link" href="#" target="_blank" rel="noopener noreferrer">官方页面 ↗</a>
+            </div>
+            <div id="ev-video-row" class="ev-link-row" hidden>
+              <span class="source-label">视频链接：</span>
+              <a id="ev-video-link" class="is-video" href="#" target="_blank" rel="noopener noreferrer">▶ 官方视频 ↗</a>
+            </div>
+          </div>
+          <div class="card-nav">
+            <button id="btn-ev-prev" type="button" class="nav-btn">← 上一条</button>
+            <span id="ev-index" class="ev-index tabular">1 / 66</span>
+            <button id="btn-ev-next" type="button" class="nav-btn primary">下一条 →</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Event Directory Drawer -->
+      <aside id="directory-drawer" class="directory-drawer" hidden aria-label="2026 事件目录">
+        <div class="dir-head">
+          <div>
+            <h2>事件索引目录</h2>
+            <p id="dir-count" class="dir-count">共 66 条 · 点击直接聚焦</p>
+          </div>
+          <button id="btn-dir-close" type="button" class="close-btn" aria-label="关闭目录">✕</button>
+        </div>
+        <input id="dir-search" type="search" class="dir-search" placeholder="搜索事件、地点、关键词（如 G20 / 世界杯 / 星舰）" />
+        <div id="dir-list" class="dir-list"></div>
+      </aside>
+
+      <!-- Bottom Interactive Timeline Dock -->
+      <footer class="timeline-dock" aria-label="2026 月份时间轴">
+        <button id="btn-autoplay" type="button" class="play-btn" title="按时间顺序自动导览全年">
+          <svg id="icon-play" viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M5 3.5l11 6.5-11 6.5z" />
+          </svg>
+          <svg id="icon-pause" hidden viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <rect x="4" y="3" width="4" height="14" rx="1" />
+            <rect x="12" y="3" width="4" height="14" rx="1" />
+          </svg>
+          <span id="autoplay-label">全年回放</span>
+        </button>
+        <div class="months-track" id="months-track" role="tablist" aria-label="月份筛选"></div>
+        <button id="btn-source-note" type="button" class="note-btn" title="数据来源与核查说明">核查说明</button>
+      </footer>
+
+      <!-- Verification Info Modal -->
+      <section id="info-modal" class="info-modal" hidden aria-label="数据核查说明">
+        <div class="info-panel">
+          <div class="card-head">
+            <h2>数据核查说明</h2>
+            <button id="btn-info-close" type="button" class="close-btn" aria-label="关闭">✕</button>
+          </div>
+          <p>本页面收录的 <strong id="info-total-count">66 件 2026 年全球大事件</strong> 均通过公开报道与权威机构信息交叉核查（截至 2026-12-30），五套视图模板共享同一份数据源。</p>
+          <p><strong>地球与素材来源：</strong>「暗夜科技蓝」默认皮肤采用本地托管的 <strong>NASA Blue Marble 公有领域卫星航拍图、法线/海面高光与夜间城市灯光</strong>。公开仓库遵循合规原则，现内置 <strong>19 / 66 项合规本地素材</strong>（含 6 张联邦公有领域档案照、1 张 CC0 建筑资料图、1 张 CC BY-SA 3.0 建筑资料图及 11 张带数据来源标注的自制信息图）；其余 47 项保留纯净排版卡片与权威报道/官方来源直链。</p>
+          <p class="info-muted">提示：继续向 <code>public/media/events/</code> 投放官方原图/静音 MP4 并在 <code>src/data/officialMedia.ts</code> 中设为 <code>verified_local</code> 即可自动在放大弹窗、博物馆展墙及杂志长卷中生效。</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
